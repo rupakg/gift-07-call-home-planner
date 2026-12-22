@@ -1,0 +1,14 @@
+{
+  "name": "playing-santa-gift-plain",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Plain HTML/CSS/JS gift app. No dependencies, no build step.",
+  "scripts": {
+    "lint": "node scripts/lint.mjs",
+    "build": "node scripts/check-repo.mjs",
+    "test": "node --test tests/"
+  },
+  "engines": { "node": ">=20" }
+}

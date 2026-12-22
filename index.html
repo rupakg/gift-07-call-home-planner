@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Per-app edits: data-gift (gift number from series-config), data-skin, title/meta below, and the <main> content. -->
+<html lang="en" data-skin="utility" data-gift="7">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>APP NAME</title>
+  <meta name="description" content="REPLACE: one sentence on what this gift does.">
+  <meta name="theme-color" content="#FBF6EE">
+
+  <!-- Open Graph and Twitter. Replace the REPLACE_ME host after the Vercel URL exists.
+       Per-app image slot: /og/og.png (1200x630). Never change it after release. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="APP NAME">
+  <meta property="og:description" content="REPLACE: one sentence on what this gift does.">
+  <meta property="og:image" content="https://REPLACE_ME.vercel.app/og/og.png">
+  <meta property="og:url" content="https://REPLACE_ME.vercel.app/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="APP NAME">
+  <meta name="twitter:description" content="REPLACE: one sentence on what this gift does.">
+  <meta name="twitter:image" content="https://REPLACE_ME.vercel.app/og/og.png">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="site-header"></header>
+
+  <main class="site-main" id="main" tabindex="-1">
+    <div class="hero-band">
+      <div class="container container--narrow">
+        <p class="eyebrow" id="gift-eyebrow"></p>
+        <h1 class="fx-fade-rise" id="app-title">APP NAME</h1>
+        <p class="fx-fade-rise" style="--i: 1">REPLACE: what this gift does, in a sentence or two.</p>
+      </div>
+    </div>
+    <div class="container container--narrow">
+      <!-- App content goes here -->
+
+      <p class="data-as-of" id="data-as-of" hidden></p>
+
+      <div class="share">
+        <button type="button" class="btn" id="share-btn">Share this gift</button>
+        <p class="data-as-of" id="share-status" role="status" aria-live="polite"></p>
+        <input id="share-fallback" type="text" readonly hidden aria-label="Link to copy">
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer" id="site-footer"></footer>
+</body>
+</html>

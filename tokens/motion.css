@@ -1,0 +1,56 @@
+/*
+ * Playing Santa series - motion primitives. FROZEN with tokens.css (end of Dec 14).
+ * Rules: animate transform and opacity only; every animation lives inside
+ * @media (prefers-reduced-motion: no-preference) so reduced-motion users see the static end state.
+ * Pair with graphics.js for SVG builders. No external assets.
+ */
+
+/* Static (reduced-motion) end states: everything is visible and in place. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Fade-rise: add .fx-fade-rise; stagger with style="--i: 0..n" */
+  .fx-fade-rise {
+    animation: fx-fade-rise var(--dur-slower) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 80ms);
+  }
+  @keyframes fx-fade-rise {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Scroll reveal: JS adds .is-visible via IntersectionObserver (see graphics.js revealOnScroll) */
+  .fx-reveal { opacity: 0; transform: translateY(12px); transition: opacity var(--dur-slower) var(--ease-out), transform var(--dur-slower) var(--ease-out); transition-delay: calc(var(--i, 0) * 80ms); }
+  .fx-reveal.is-visible { opacity: 1; transform: none; }
+
+  /* Sparkle: add .fx-sparkle to an SVG or element; vary delay with --i */
+  .fx-sparkle { animation: fx-sparkle 2.4s var(--ease-soft) infinite; animation-delay: calc(var(--i, 0) * 300ms); transform-origin: center; }
+  @keyframes fx-sparkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.6) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1) rotate(45deg); }
+  }
+
+  /* Ribbon: band slides in from the left, bow pops. Markup from graphics.js ribbonSVG() */
+  .fx-ribbon-band { transform-origin: left center; animation: fx-ribbon-band var(--dur-slower) var(--ease-spring) both; }
+  .fx-ribbon-bow { transform-origin: center; transform-box: fill-box; animation: fx-pop var(--dur-slow) var(--ease-pop) both; animation-delay: var(--dur-slow); }
+  @keyframes fx-ribbon-band { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes fx-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+
+  /* Confetti: container .fx-confetti holds spans .fx-confetti-piece with --x, --r, --d, --delay set by confettiBurst() */
+  .fx-confetti { position: relative; pointer-events: none; }
+  .fx-confetti-piece {
+    position: absolute; top: 0; left: 50%;
+    width: 8px; height: 14px; border-radius: 2px;
+    background: var(--c, var(--accent));
+    opacity: 0;
+    animation: fx-confetti var(--d, 1600ms) var(--ease-out) var(--delay, 0ms) both;
+  }
+  @keyframes fx-confetti {
+    0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+    100% { opacity: 0; transform: translate3d(var(--x, 0px), var(--y, 240px), 0) rotate(var(--r, 360deg)); }
+  }
+}
+
+/* Reduced-motion fallback for confetti: pieces stay hidden. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-confetti-piece { display: none; }
+}
