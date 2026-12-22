@@ -1,5 +1,7 @@
 # Call Home Planner (Gift 7)
 
+![Call Home Planner preview](og/og.png)
+
 Pick a date, add 2 to 6 people with a time zone each, and see when everyone is in friendly hours. Get the top 3 call times with each person's local time and day offset, then copy a summary. Free, MIT licensed, provided as-is.
 
 Part of the Playing Santa: Gifts Unwrapped series. Find every gift at the [Gifting Apps Hub](https://playing-santa-hub.vercel.app/).
