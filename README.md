@@ -42,7 +42,7 @@ node --experimental-websocket scripts/browser-check.mjs [outDir]   # optional: n
 
 ## Open Graph
 
-`og/og.png` is an original 1200 x 630 image (source `og/og.svg`, rendered with `rsvg-convert`). Its tags assume https://gift-07-call-home-planner.vercel.app/ ; confirm the host after deploy and check the preview.
+`og/og.png` is an original 1200 x 630 image (source `og/og.svg`, rendered with `rsvg-convert`). Its tags point at https://gift-07-call-home-planner.vercel.app/
 
 ## Attributions
 

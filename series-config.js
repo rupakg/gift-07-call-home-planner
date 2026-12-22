@@ -107,7 +107,7 @@ const config = {
       "effort": "S",
       "skin": "utility",
       "accent": "#44566B",
-      "appUrl": "",
+      "appUrl": "https://gift-07-call-home-planner.vercel.app/",
       "postUrl": ""
     },
     {
