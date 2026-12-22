@@ -29,6 +29,21 @@ const stripCfg = (t) =>
 if (!existsSync("LICENSE") || !/MIT License/.test(read("LICENSE"))) fail("LICENSE (MIT) missing");
 if (!existsSync("README.md")) fail("README.md missing");
 
+// 1b. package.json (and package-lock.json) name = the app's real name: gift-NN-<slug> from the series config, or playing-santa-hub.
+// The templates keep their generic names (folders "plain" and "nextjs"). Fixes the copy-the-template-and-forget-to-rename mistake.
+if (existsSync("package.json") && !["plain", "nextjs"].includes(basename(root))) {
+  const pkgName = JSON.parse(read("package.json")).name;
+  const cfgPath = ["series-config.json", "lib/series-config.json"].find((p) => existsSync(p));
+  const gifts = cfgPath ? (JSON.parse(read(cfgPath)).gifts || []) : [];
+  const valid = new Set(["playing-santa-hub", ...gifts.map((g) => `gift-${String(g.n).padStart(2, "0")}-${g.slug}`)]);
+  if (!valid.has(pkgName)) fail(`package.json name "${pkgName}" is not an app name: use gift-NN-<slug> from series-config.json (for example "gift-07-call-home-planner"), never the template name`);
+  if (/^gift-\d\d-/.test(basename(root)) && pkgName !== basename(root)) fail(`package.json name "${pkgName}" does not match the folder "${basename(root)}"`);
+  if (existsSync("package-lock.json")) {
+    const lock = JSON.parse(read("package-lock.json"));
+    if (lock.name !== pkgName || (lock.packages && lock.packages[""] && lock.packages[""].name !== pkgName)) fail(`package-lock.json name does not match package.json name "${pkgName}"`);
+  }
+}
+
 // 2. Config and disclaimer plumbing
 const configPath = ["series-config.json", "lib/series-config.json"].find((p) => existsSync(p));
 let config = null;
