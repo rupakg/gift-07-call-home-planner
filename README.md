@@ -8,7 +8,7 @@ Part of the Playing Santa: Gifts Unwrapped series. Find every gift at the [Gifti
 
 Try it: [Call Home Planner](https://gift-07-call-home-planner.vercel.app/)
 
-**Nothing you type is saved or sent anywhere.** There are no accounts, ads, tracking or network calls. All time-zone maths uses the browser's built-in `Intl` API.
+**Nothing you type is saved or sent anywhere.** There are no accounts, ads, tracking or network calls. All time-zone math uses the browser's built-in `Intl` API.
 
 ## How to use
 

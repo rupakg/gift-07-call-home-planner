@@ -11,7 +11,7 @@ export function sparkleSVG({ size = 24, index = 0 } = {}) {
   return `<svg class="fx-sparkle" style="--i:${index}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1 14.5 9.5 23 12 14.5 14.5 12 23 9.5 14.5 1 12 9.5 9.5Z" fill="currentColor"/></svg>`;
 }
 
-/** Ribbon band with a bow. Colours via currentColor (band) and --ribbon-dark (bow centre). Decorative. */
+/** Ribbon band with a bow. Colors via currentColor (band) and --ribbon-dark (bow center). Decorative. */
 export function ribbonSVG({ width = 240, height = 48 } = {}) {
   return `<svg width="${width}" height="${height}" viewBox="0 0 240 48" aria-hidden="true" focusable="false">
 <rect class="fx-ribbon-band" x="0" y="18" width="240" height="12" rx="2" fill="currentColor"/>

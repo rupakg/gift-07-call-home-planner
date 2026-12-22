@@ -62,7 +62,7 @@ await size(375, 800); await open(BASE);
 check(await ev(`document.querySelector(".site-footer").textContent.includes(${JSON.stringify(CONFIG.disclaimer)})`), "footer shows the disclaimer constant");
 check(await ev(`!!document.querySelector(".site-footer a[href*='opensource.org']") && document.querySelector(".badge").textContent === "Gift 7" && [...document.querySelectorAll(".site-footer a")].some(a => a.textContent === "All the gifts" && a.href === ${JSON.stringify(CONFIG.hubUrl)})`), "footer: MIT link, Gift 7 badge (no total), hub link");
 check(await ev(`document.title.includes("Call Home Planner") && document.querySelectorAll("#people .person").length === 2`), "title and two people");
-check(await ev(`document.getElementById("zone-1").value === "America/New_York" && document.getElementById("name-1").labels[0].textContent.length > 0`), "me preselected to the browser zone; inputs labelled");
+check(await ev(`document.getElementById("zone-1").value === "America/New_York" && document.getElementById("name-1").labels[0].textContent.length > 0`), "me preselected to the browser zone; inputs labeled");
 check(await ev(`[...document.querySelectorAll("input, select")].filter(e => !e.hidden && e.offsetParent).every(e => e.labels && e.labels.length || e.getAttribute("aria-label"))`), "every visible input has a label");
 check(await ev(`document.getElementById("caveat").textContent === "Check near daylight-saving changes and confirm with everyone."`), "caveat visible");
 // default date: next Dec 25 or today

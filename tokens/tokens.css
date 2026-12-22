@@ -7,7 +7,7 @@
  * Usage: <html data-skin="warm"> or <html data-skin="utility">, plus
  * style="--accent: #RRGGBB" per app (the app's accent comes from series-config).
  * Mobile-first: base rules target a 320px phone; widen at 360, 600 and 900px (see Responsive layer).
- * Skin colour values are checked by execution/scripts/holiday_contrast_check.py (>= 4.5:1).
+ * Skin color values are checked by execution/scripts/holiday_contrast_check.py (>= 4.5:1).
  */
 
 :root {

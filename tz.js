@@ -138,7 +138,7 @@ export function analyze(people, opts) {
   const ymd = parseYMD(opts.date);
   if (!ymd) return { error: "Pick a valid date." };
   if (people.length < MIN_PEOPLE || people.length > MAX_PEOPLE) return { error: `Add between ${MIN_PEOPLE} and ${MAX_PEOPLE} people.` };
-  for (const p of people) if (!isValidZone(p.zone)) return { error: "One of the time zones is not recognised on this device." };
+  for (const p of people) if (!isValidZone(p.zone)) return { error: "One of the time zones is not recognized on this device." };
   const startMin = Math.round(opts.startHour * 60), endMin = Math.round(opts.endHour * 60);
   if (!(startMin >= 0 && endMin <= 1440 && endMin - startMin >= SLOT_MIN)) return { error: "Friendly hours must end after they start." };
   const durationMin = Math.max(SLOT_MIN, Math.round((opts.durationMin || SLOT_MIN) / SLOT_MIN) * SLOT_MIN);

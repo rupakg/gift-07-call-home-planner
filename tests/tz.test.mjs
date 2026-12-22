@@ -119,7 +119,7 @@ test("worked example 3: no overlap says so plainly", () => {
   assert.equal(wide.noOverlap, false);
 });
 
-// ---- More behaviour ----
+// ---- More behavior ----
 test("day offsets: a Sydney person at a London evening call is on the next day", () => {
   const r = analyze(people2("Europe/London", "Australia/Sydney"), { date: "2026-12-25", startHour: 8, endHour: 22, durationMin: 30 });
   // 08:00-11:00 UTC overlap = 19:00-22:00 AEDT, same date. Widen to the full day to force a rollover.
