@@ -58,7 +58,9 @@
 .cell.all { background: var(--accent); }
 .cell.pick { outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
 .pick-tags { position: relative; margin-top: var(--space-1); }
-.pick-tag { position: absolute; z-index: 1; height: 16px; line-height: 16px; padding: 0 5px; font-size: var(--text-xs); font-weight: 700; white-space: nowrap; color: var(--bg); background: var(--text); border-radius: 3px; }
+.pick-tag { position: absolute; z-index: 1; height: 14px; line-height: 14px; padding: 0 4px; font-size: 0.6875rem; font-weight: 700; white-space: nowrap; color: var(--bg); background: var(--text); border-radius: 3px; transition: background-color 120ms, color 120ms; }
+.pick-tag.hot { color: var(--text); background: var(--bg); box-shadow: 0 0 0 2px var(--text); z-index: 2; }
+.cell.pick { cursor: default; }
 .pick-stem { position: absolute; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
 .sw-off { background: var(--surface-2); }
 .sw-on { background: color-mix(in srgb, var(--accent) 38%, var(--surface)); }

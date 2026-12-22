@@ -140,11 +140,11 @@ function renderStrips(res, ppl) {
     return mk("div", { class: "row" }, mk("p", { class: "row-title" }, mk("strong", { text: title }), sub ? mk("span", { class: "row-sub", text: ` ${sub}` }) : ""), tags, strip, ticks);
   };
   // Everyone row first.
-  const allCells = res.slots.map((s, i) => mk("span", { class: "cell" + (s.all ? " all" : "") + (pickIdx.has(i) ? " pick" : "") }));
+  const allCells = res.slots.map((s, i) => mk("span", { class: "cell" + (s.all ? " all" : "") + (pickIdx.has(i) ? " pick" : ""), ...(pickIdx.has(i) ? { "data-i": String(i) } : {}) }));
   const label = res.noOverlap ? "Everyone: no shared friendly time on this date." : `Everyone: ${res.friendlySlots} shared half-hour slots, ${res.suggestions.length} suggested.`;
   box.append(mkRow("Everyone", "(your timeline)", allCells, (i) => ({ time: formatClock(res.slots[i].per[0].minutes), day: "" }), label));
   ppl.forEach((p, j) => {
-    const cells = res.slots.map((s, i) => mk("span", { class: "cell" + (s.per[j].friendly ? " on" : "") + (pickIdx.has(i) ? " pick" : "") }));
+    const cells = res.slots.map((s, i) => mk("span", { class: "cell" + (s.per[j].friendly ? " on" : "") + (pickIdx.has(i) ? " pick" : ""), ...(pickIdx.has(i) ? { "data-i": String(i) } : {}) }));
     const on = res.slots.filter((s) => s.per[j].friendly).length;
     const off = formatOffset(offsetMinutes(p.zone, res.slots[0].utc));
     box.append(mkRow(p.name, `${zoneLabel(p.zone)}, ${off}`, cells,
@@ -153,7 +153,7 @@ function renderStrips(res, ppl) {
   });
 }
 
-const TAG_H = 16; // px per tag level; keep in sync with .pick-tag height in styles.css
+const TAG_H = 18; // px per tag level (14 px tag + 4 px gap); keep in sync with .pick-tag height in styles.css
 // Place each tag starting at its cell (clamped to the strip) as a staircase: the leftmost tag sits highest and a tag
 // that would overlap one to its right goes one level above it, so a stem never passes through another tag.
 function layoutPickTags() {
@@ -178,6 +178,15 @@ function layoutPickTags() {
     box.style.height = `${levels * TAG_H + 3}px`;
   });
 }
+// Hovering an outlined band highlights its time tag (same row, same slot).
+function hotTag(e, on) {
+  const cell = e.target.closest && e.target.closest(".cell.pick");
+  if (!cell) return;
+  const tag = cell.closest(".row").querySelector(`.pick-tag[data-i="${cell.dataset.i}"]`);
+  if (tag) tag.classList.toggle("hot", on);
+}
+$("strips").addEventListener("pointerover", (e) => hotTag(e, true));
+$("strips").addEventListener("pointerout", (e) => hotTag(e, false));
 let tagFrame = 0;
 window.addEventListener("resize", () => { cancelAnimationFrame(tagFrame); tagFrame = requestAnimationFrame(layoutPickTags); });
 

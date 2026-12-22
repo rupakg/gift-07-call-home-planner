@@ -95,6 +95,20 @@ for (const w of [320, 375, 768, 1100]) {
   check(await ev(NOHSCROLL), `${w}px: no horizontal scroll with time tags`);
   if (w === 375 || w === 1100) { await ev(`document.getElementById("strips").scrollIntoView()`); await sleep(150); const r = await send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(out, `tags-${w}.png`), Buffer.from(r.result.data, "base64")); }
 }
+// Hover: pointing at a band highlights exactly its own time tag, and leaving clears it.
+await size(1100, 900);
+await ev(`document.getElementById("strips").scrollIntoView()`); await sleep(150);
+const bandPt = await ev(`(() => { const c = document.querySelectorAll("#strips .row")[2].querySelectorAll(".cell.pick")[1]; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, i: c.dataset.i }; })()`);
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandPt.x, y: bandPt.y }); await sleep(250);
+const hot = await ev(`[...document.querySelectorAll(".pick-tag.hot")].map((g) => g.closest(".row").querySelector(".row-title strong").textContent + ":" + g.dataset.i + ":" + g.textContent)`);
+check(hot.length === 1 && hot[0] === "Home:" + bandPt.i + ":7:30 PM", "hover on a band highlights only its own tag: " + JSON.stringify(hot));
+{ const r = await send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: Math.max(0, bandPt.y + (await ev(`window.scrollY`)) - 190), width: 1100, height: 260, scale: 1 } }); writeFileSync(join(out, "hover-1100.png"), Buffer.from(r.result.data, "base64")); }
+check(await ev(`getComputedStyle(document.querySelector(".pick-tag.hot")).backgroundColor !== getComputedStyle(document.querySelector(".pick-tag:not(.hot)")).backgroundColor`), "highlighted tag looks different");
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 }); await sleep(250);
+check(await ev(`document.querySelectorAll(".pick-tag.hot").length === 0`), "moving away clears the highlight");
+check(await ev(`parseFloat(getComputedStyle(document.querySelector(".pick-tag")).fontSize) <= 11.5`), "tag text is small (11px)");
+const gaps = await ev(`(() => { const r = [...document.querySelectorAll("#strips .row")[0].querySelectorAll(".pick-tag")].map((g) => g.getBoundingClientRect()).sort((a, b) => a.top - b.top); return r.slice(1).map((q, k) => q.top - r[k].bottom); })()`);
+check(gaps.length === 2 && gaps.every((g) => g >= 3.5), "stacked tags have a gap: " + JSON.stringify(gaps));
 await size(375, 800);
 // No overlap
 await ev(`(() => { const s = document.getElementById("zone-2"); s.value = "Australia/Sydney"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
