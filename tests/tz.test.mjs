@@ -33,6 +33,46 @@ test("autumn change day has 25 hours (50 slots)", () => {
   assert.equal(buildSlots("Europe/London", parseYMD("2026-10-25")).length, 50);
 });
 
+// ---- Cross-zone DST gap: US and UK change on different dates ----
+// US springs forward Mar 8, 2026; the UK on Mar 29. Between them (Mar 8-28) New York is UTC-4 and London UTC+0,
+// so the usual 5 h gap shrinks to 4 h. The same happens Oct 25 - Oct 31 in autumn (UK falls back Oct 25, US Nov 1).
+// Friendly 8:00-22:00 local. Hand check, New York first (its day is 24 h = 48 slots, 04:00 UTC to 04:00 UTC):
+//   Mar 5  (both standard): NY 8:00 = 13:00 UTC, London ends 22:00 UTC -> 9 h = 18 slots; gap 5 h.
+//   Mar 15 (US DST only):   NY 8:00 = 12:00 UTC, London ends 22:00 UTC -> 10 h = 20 slots; gap 4 h.
+//   Mar 30 (both DST):      London = UTC+1 so friendly 07:00-21:00 UTC; NY 12:00 UTC start -> 9 h = 18 slots; gap 5 h.
+//   Oct 28 (UK back, US DST): same as Mar 15 -> 20 slots; gap 4 h.
+test("cross-zone DST: New York to London gap is 4 h only between the two change dates", () => {
+  const ny = people2("America/New_York", "Europe/London");
+  const opts = { startHour: 8, endHour: 22, durationMin: 30 };
+  const cases = [["2026-03-05", 18, 5], ["2026-03-15", 20, 4], ["2026-03-30", 18, 5], ["2026-10-28", 20, 4], ["2026-11-04", 18, 5]];
+  for (const [date, slots, gapHours] of cases) {
+    const r = analyze(ny, { date, ...opts });
+    assert.equal(r.slots.length, 48, date);
+    assert.equal(r.friendlySlots, slots, date);
+    const first = r.slots.find((s) => s.all);
+    assert.equal(first.per[0].minutes, 8 * 60, date);
+    assert.equal(first.per[1].minutes, (8 + gapHours) * 60, date);
+  }
+  // Mar 15 detail: the last friendly slot is 21:30 UTC = 17:30 EDT = 21:30 London.
+  const mar15 = analyze(ny, { date: "2026-03-15", ...opts });
+  const last = [...mar15.slots].reverse().find((s) => s.all);
+  assert.equal(last.utc, at("2026-03-15T21:30:00Z"));
+  assert.deepEqual([last.per[0].minutes, last.per[1].minutes], [17 * 60 + 30, 21 * 60 + 30]);
+});
+
+// UK change day with the UK person first: London springs forward Sun 2026-03-29 (01:00 GMT -> 02:00 BST), a 23 h day.
+// London is first so its day gives 46 slots. Friendly London 8:00-22:00 BST = 07:00-21:00 UTC; New York is on EDT (UTC-4)
+// so friendly 12:00-02:00 UTC. Overlap 12:00-21:00 UTC = 9 h = 18 slots; first slot is London 13:00 BST = New York 8:00 EDT.
+test("cross-zone DST: UK change day with London first has 46 slots and the right overlap", () => {
+  const r = analyze(people2("Europe/London", "America/New_York"), { date: "2026-03-29", startHour: 8, endHour: 22, durationMin: 30 });
+  assert.equal(r.slots.length, 46);
+  assert.equal(r.dayLengthMin, 23 * 60);
+  assert.equal(r.friendlySlots, 18);
+  const first = r.slots.find((s) => s.all);
+  assert.equal(first.utc, at("2026-03-29T12:00:00Z"));
+  assert.deepEqual([first.per[0].minutes, first.per[1].minutes], [13 * 60, 8 * 60]);
+});
+
 // ---- Worked example 2: half-hour and 45-minute zones ----
 // Kolkata is UTC+5:30, Kathmandu UTC+5:45, New York UTC-5 on Dec 25. Friendly 8:00-22:00.
 // Kolkata window = 02:30-16:30 UTC; New York window = 13:00-03:00 UTC. Overlap 13:00-16:30 UTC = 3.5 h = 7 slots
