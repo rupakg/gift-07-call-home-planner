@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1200" height="630" fill="#F7F6F3"/>
+  <text x="80" y="110" font-size="26" letter-spacing="5" fill="#787774">PLAYING SANTA: GIFTS UNWRAPPED</text>
+  <text x="80" y="250" font-size="92" font-weight="700" fill="#111">Call Home</text>
+  <text x="80" y="350" font-size="92" font-weight="700" fill="#111">Planner</text>
+  <text x="80" y="420" font-size="34" fill="#4a4a48">Find a call time across time zones.</text>
+  <rect x="80" y="486" width="170" height="52" rx="6" fill="#44566B"/>
+  <text x="165" y="521" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">Gift 7</text>
+  <g transform="translate(700 100)" fill="none" stroke="#44566B">
+    <circle cx="200" cy="200" r="190" stroke-width="10"/>
+    <ellipse cx="200" cy="200" rx="80" ry="190" stroke-width="6" opacity="0.6"/>
+    <ellipse cx="200" cy="200" rx="140" ry="190" stroke-width="5" opacity="0.35"/>
+    <line x1="10" y1="200" x2="390" y2="200" stroke-width="6" opacity="0.6"/>
+    <circle cx="200" cy="10" r="20" fill="#44566B" stroke="none"/>
+  </g>
+  <g transform="translate(700 520)" stroke="none">
+    <rect width="400" height="26" rx="4" fill="#E3E2DE"/><rect x="110" width="200" height="26" rx="4" fill="#44566B"/>
+  </g>
+</svg>
