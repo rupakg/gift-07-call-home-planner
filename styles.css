@@ -57,6 +57,9 @@
 .cell.on { background: color-mix(in srgb, var(--accent) 38%, var(--surface)); }
 .cell.all { background: var(--accent); }
 .cell.pick { outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
+.pick-tags { position: relative; margin-top: var(--space-1); }
+.pick-tag { position: absolute; z-index: 1; height: 16px; line-height: 16px; padding: 0 5px; font-size: var(--text-xs); font-weight: 700; white-space: nowrap; color: var(--bg); background: var(--text); border-radius: 3px; }
+.pick-stem { position: absolute; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
 .sw-off { background: var(--surface-2); }
 .sw-on { background: color-mix(in srgb, var(--accent) 38%, var(--surface)); }
 .sw-all { background: var(--accent); }

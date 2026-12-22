@@ -131,7 +131,13 @@ function renderStrips(res, ppl) {
       el.style.gridColumn = `${i + 1} / span ${Math.min(12, n - i)}`;
       ticks.append(el);
     });
-    return mk("div", { class: "row" }, mk("p", { class: "row-title" }, mk("strong", { text: title }), sub ? mk("span", { class: "row-sub", text: ` ${sub}` }) : ""), strip, ticks);
+    // Small time tags above each outlined (suggested) cell, in this row's own local time. Positioned by layoutPickTags().
+    const tags = mk("div", { class: "pick-tags", "aria-hidden": "true" });
+    [...pickIdx].sort((a, b) => a - b).forEach((i) => {
+      const t = tickFor(i);
+      tags.append(mk("span", { class: "pick-tag", "data-i": String(i), text: t.day ? `${t.time} (${t.day})` : t.time }), mk("span", { class: "pick-stem", "data-i": String(i) }));
+    });
+    return mk("div", { class: "row" }, mk("p", { class: "row-title" }, mk("strong", { text: title }), sub ? mk("span", { class: "row-sub", text: ` ${sub}` }) : ""), tags, strip, ticks);
   };
   // Everyone row first.
   const allCells = res.slots.map((s, i) => mk("span", { class: "cell" + (s.all ? " all" : "") + (pickIdx.has(i) ? " pick" : "") }));
@@ -146,6 +152,34 @@ function renderStrips(res, ppl) {
       `${p.name}: ${on} friendly half-hour slots on this timeline.`));
   });
 }
+
+const TAG_H = 16; // px per tag level; keep in sync with .pick-tag height in styles.css
+// Place each tag starting at its cell (clamped to the strip) as a staircase: the leftmost tag sits highest and a tag
+// that would overlap one to its right goes one level above it, so a stem never passes through another tag.
+function layoutPickTags() {
+  document.querySelectorAll("#strips .row").forEach((row) => {
+    const strip = row.querySelector(".strip"), box = row.querySelector(".pick-tags");
+    const tags = [...box.querySelectorAll(".pick-tag")];
+    if (!tags.length) { box.style.height = "0px"; return; }
+    const W = strip.clientWidth, n = Number(strip.style.getPropertyValue("--n")) || 48;
+    const placed = []; // tags to the right of the one being placed
+    let levels = 0;
+    for (const tag of tags.reverse()) {
+      const w = tag.offsetWidth, cx = ((Number(tag.dataset.i) + 0.5) / n) * W;
+      const left = Math.max(0, Math.min(cx - 4, W - w));
+      let L = 0;
+      for (const o of placed) if (o.left < left + w + 4) L = Math.max(L, o.level + 1);
+      placed.push({ left, level: L });
+      levels = Math.max(levels, L + 1);
+      const stem = box.querySelector(`.pick-stem[data-i="${tag.dataset.i}"]`);
+      tag.style.left = `${left}px`; tag.style.bottom = `${L * TAG_H + 3}px`;
+      stem.style.left = `${cx}px`; stem.style.height = `${L * TAG_H + 3}px`;
+    }
+    box.style.height = `${levels * TAG_H + 3}px`;
+  });
+}
+let tagFrame = 0;
+window.addEventListener("resize", () => { cancelAnimationFrame(tagFrame); tagFrame = requestAnimationFrame(layoutPickTags); });
 
 function renderPicks(res) {
   const ol = $("picks");
@@ -175,6 +209,7 @@ function update() {
   last = { ppl, res };
   renderPicks(res);
   renderStrips(res, ppl);
+  layoutPickTags();
   const lenMin = res.dayLengthMin;
   $("date-status").textContent = lenMin === 1440 ? "" : `Heads up: ${ppl[0].name}'s day on this date has ${lenMin / 60} hours because the clocks change. ${CAVEAT}`;
   $("strip-intro").textContent = `Each strip is ${ppl[0].name === "Me" ? "your" : `${ppl[0].name}'s`} ${lenMin / 60}-hour day, in half-hour steps. Times under each strip are that person's own local time.`;

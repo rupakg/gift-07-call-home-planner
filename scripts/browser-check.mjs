@@ -75,6 +75,27 @@ await ev(`(() => { const s = document.getElementById("zone-2"); s.value = "Asia/
 let picks = await ev(`[...document.querySelectorAll(".pick-card")].map(c => c.textContent)`);
 check(picks.length === 3 && picks[0].includes("8:00 AM") && picks[0].includes("6:30 PM"), "NY + Kolkata: 3 options, first is 8:00 AM / 6:30 PM: " + JSON.stringify(picks[0]));
 check(await ev(`document.querySelectorAll(".strip .cell.pick").length > 0 && document.querySelectorAll(".row").length === 3`), "strips drawn (3 rows) with suggested starts outlined");
+// Time tags above each outlined cell: one per suggestion per row, own-zone text, inside the strip, never overlapping.
+const TAGS = `(() => { const out = { rows: [], overlap: false, outside: false };
+  document.querySelectorAll("#strips .row").forEach((row) => {
+    const sr = row.querySelector(".strip").getBoundingClientRect();
+    const tags = [...row.querySelectorAll(".pick-tag")];
+    out.rows.push(tags.map((g) => g.textContent));
+    const rects = tags.map((g) => g.getBoundingClientRect());
+    rects.forEach((r, i) => { if (r.left < sr.left - 0.5 || r.right > sr.right + 0.5 || r.bottom > sr.top + 0.5) out.outside = true;
+      rects.slice(i + 1).forEach((q) => { if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) out.overlap = true; }); });
+  });
+  return out; })()`;
+for (const w of [320, 375, 768, 1100]) {
+  await size(w, 900);
+  const g = await ev(TAGS);
+  check(g.rows.length === 3 && g.rows.every((r) => r.length === 3), `${w}px: 3 time tags on each of 3 rows`);
+  check(!g.overlap && !g.outside, `${w}px: time tags do not overlap and stay inside the strip`);
+  if (w === 375) check(g.rows[0].join() === "8:00 AM,9:00 AM,10:00 AM" && g.rows[2].join() === "6:30 PM,7:30 PM,8:30 PM", "tag text is each row's own local time: " + JSON.stringify(g.rows));
+  check(await ev(NOHSCROLL), `${w}px: no horizontal scroll with time tags`);
+  if (w === 375 || w === 1100) { await ev(`document.getElementById("strips").scrollIntoView()`); await sleep(150); const r = await send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(out, `tags-${w}.png`), Buffer.from(r.result.data, "base64")); }
+}
+await size(375, 800);
 // No overlap
 await ev(`(() => { const s = document.getElementById("zone-2"); s.value = "Australia/Sydney"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
 await ev(`(() => { const s = document.getElementById("zone-1"); s.value = "Europe/London"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
