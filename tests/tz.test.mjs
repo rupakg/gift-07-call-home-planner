@@ -166,15 +166,20 @@ test("summary text carries the caveat, names and day offsets", () => {
   assert.match(t, /\(-1 day\)|\(\+1 day\)|Option 1\n- Me/);
 });
 
-test("summary marks the chosen option and only that one", () => {
+test("summary puts the chosen option first, then Other options", () => {
   const p = people2("America/New_York", "Asia/Kolkata");
   const r = analyze(p, { date: "2026-12-25", startHour: 8, endHour: 22, durationMin: 30 });
   const plain = summaryText(p, r);
-  assert.ok(!plain.includes("(chosen)"), "nothing marked when no choice is passed");
+  assert.ok(!plain.includes("(chosen)") && !plain.includes("Other options:"), "no choice: original order, nothing marked");
+  assert.ok(plain.indexOf("Option 1") < plain.indexOf("Option 2") && plain.indexOf("Option 2") < plain.indexOf("Option 3"));
   const t = summaryText(p, r, (z) => z, r.suggestions[1].utc);
   assert.equal(t.split("(chosen)").length - 1, 1);
-  assert.ok(t.includes("Option 2 (chosen)\n- Me (America/New_York): Fri 9:00 AM") && t.includes("Option 1\n") && t.includes("Option 3\n"));
+  const order = ["Option 2 (chosen)\n- Me (America/New_York): Fri 9:00 AM", "Other options:\n\nOption 1\n", "Option 3\n", "Check near daylight-saving"].map((s) => t.indexOf(s));
+  assert.ok(order.every((n) => n >= 0) && order.every((n, k) => k === 0 || n > order[k - 1]), "order: chosen, Other options:, Option 1, Option 3, caveat " + JSON.stringify(order));
+  assert.ok(t.indexOf("Option 2 (chosen)") < t.indexOf("Call length") + 200 && t.split("Other options:").length === 2);
   assert.ok(summaryText(p, r, (z) => z, 12345).split("(chosen)").length === 1, "an unknown start time marks nothing");
+  const one = { ...r, suggestions: [r.suggestions[0]] };
+  assert.ok(!summaryText(p, one, (z) => z, one.suggestions[0].utc).includes("Other options:"), "single option: no Other options line");
 });
 
 test("default date and helpers", () => {

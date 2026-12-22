@@ -196,10 +196,17 @@ export function summaryText(people, result, cityLabel = (z) => z, chosenUtc = nu
   if (result.noOverlap) {
     lines.push("", NO_OVERLAP_MESSAGE);
   } else {
-    result.suggestions.forEach((s, k) => {
+    // Chosen option first, then "Other options:" with the rest in their original order and numbering.
+    const block = (s, k) => {
       lines.push("", `Option ${k + 1}${chosenUtc !== null && s.utc === chosenUtc ? " (chosen)" : ""}`);
       for (const p of s.people) lines.push(`- ${p.name} (${cityLabel(p.zone)}): ${p.weekday} ${p.time}${p.dayLabel ? ` (${p.dayLabel})` : ""}`);
-    });
+    };
+    const all = result.suggestions.map((s, k) => [s, k]);
+    const chosen = chosenUtc === null ? undefined : all.find(([s]) => s.utc === chosenUtc);
+    if (chosen) block(...chosen);
+    const rest = chosen ? all.filter((x) => x !== chosen) : all;
+    if (chosen && rest.length) lines.push("", "Other options:");
+    rest.forEach((x) => block(...x));
   }
   lines.push("", CAVEAT);
   return lines.join("\n");
