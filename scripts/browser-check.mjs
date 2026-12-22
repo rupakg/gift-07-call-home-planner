@@ -112,6 +112,10 @@ check(sel.checked === "2" && sel.rows.join("|") === "10:00 AM|10:00 AM|8:30 PM",
 // The choice survives a re-render that keeps the same suggestions (change the call length back and forth is not needed; nudge a name).
 await setv("name-2", "Gran"); await sleep(150);
 check((await ev(SEL)).checked === "2", "choice survives editing a name");
+await send("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"], origin: new URL(BASE).origin });
+await ev(`document.getElementById("copy-btn").click()`); await sleep(300);
+{ const txt = await ev(`document.getElementById("copy-fallback").value || ""`); const clip = await ev(`navigator.clipboard.readText().catch(() => "")`);
+  const s = clip || txt; check(s.includes("Option 3 (chosen)") && !s.includes("Option 1 (chosen)") && !s.includes("Option 2 (chosen)") && s.split("(chosen)").length === 2, "Copy summary marks only the chosen option: " + JSON.stringify(s.split("\n").filter((l) => l.startsWith("Option")))); }
 await setv("name-2", "Home"); await sleep(100);
 await ev(`document.getElementById("pick-0").click()`); await sleep(100);
 { const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }); writeFileSync(join(out, "chosen-1100.png"), Buffer.from(r.result.data, "base64")); }

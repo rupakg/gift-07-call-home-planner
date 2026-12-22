@@ -190,14 +190,14 @@ export function analyze(people, opts) {
 }
 
 /** Plain-text summary for the copy button. */
-export function summaryText(people, result, cityLabel = (z) => z) {
+export function summaryText(people, result, cityLabel = (z) => z, chosenUtc = null) {
   const head = `${weekday(result.ymd)}, ${MONTHS[result.ymd.mo - 1]} ${result.ymd.d}, ${result.ymd.y}`;
   const lines = [`Call plan for ${head}`, `Call length: ${result.durationMin} min. Friendly hours: ${formatClock(result.startMin)} to ${formatClock(result.endMin % 1440)} local for everyone.`];
   if (result.noOverlap) {
     lines.push("", NO_OVERLAP_MESSAGE);
   } else {
     result.suggestions.forEach((s, k) => {
-      lines.push("", `Option ${k + 1}`);
+      lines.push("", `Option ${k + 1}${chosenUtc !== null && s.utc === chosenUtc ? " (chosen)" : ""}`);
       for (const p of s.people) lines.push(`- ${p.name} (${cityLabel(p.zone)}): ${p.weekday} ${p.time}${p.dayLabel ? ` (${p.dayLabel})` : ""}`);
     });
   }

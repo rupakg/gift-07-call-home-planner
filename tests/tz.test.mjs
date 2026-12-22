@@ -166,6 +166,17 @@ test("summary text carries the caveat, names and day offsets", () => {
   assert.match(t, /\(-1 day\)|\(\+1 day\)|Option 1\n- Me/);
 });
 
+test("summary marks the chosen option and only that one", () => {
+  const p = people2("America/New_York", "Asia/Kolkata");
+  const r = analyze(p, { date: "2026-12-25", startHour: 8, endHour: 22, durationMin: 30 });
+  const plain = summaryText(p, r);
+  assert.ok(!plain.includes("(chosen)"), "nothing marked when no choice is passed");
+  const t = summaryText(p, r, (z) => z, r.suggestions[1].utc);
+  assert.equal(t.split("(chosen)").length - 1, 1);
+  assert.ok(t.includes("Option 2 (chosen)\n- Me (America/New_York): Fri 9:00 AM") && t.includes("Option 1\n") && t.includes("Option 3\n"));
+  assert.ok(summaryText(p, r, (z) => z, 12345).split("(chosen)").length === 1, "an unknown start time marks nothing");
+});
+
 test("default date and helpers", () => {
   assert.deepEqual(defaultDate({ y: 2026, mo: 12, d: 21 }), { y: 2026, mo: 12, d: 25 });
   assert.deepEqual(defaultDate({ y: 2026, mo: 12, d: 25 }), { y: 2026, mo: 12, d: 25 });

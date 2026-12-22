@@ -262,7 +262,7 @@ async function copyText(text) {
 }
 $("copy-btn").addEventListener("click", async () => {
   if (!last) return;
-  const ok = await copyText(summaryText(last.ppl, last.res, zoneLabel));
+  const ok = await copyText(summaryText(last.ppl, last.res, zoneLabel, state.selUtc));
   $("copy-status").textContent = ok ? "Copied. Paste it into a message to everyone." : "Could not copy automatically. Select the times above and copy them by hand.";
 });
 
