@@ -4,21 +4,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>APP NAME</title>
-  <meta name="description" content="REPLACE: one sentence on what this gift does.">
-  <meta name="theme-color" content="#FBF6EE">
+  <title>Call Home Planner</title>
+  <meta name="description" content="Pick a date, add 2 to 6 people with a time zone each, and see when everyone is in friendly hours. Top 3 call times, with day offsets. Nothing leaves your device.">
+  <meta name="theme-color" content="#F7F6F3">
 
   <!-- Open Graph and Twitter. Replace the REPLACE_ME host after the Vercel URL exists.
        Per-app image slot: /og/og.png (1200x630). Never change it after release. -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="APP NAME">
-  <meta property="og:description" content="REPLACE: one sentence on what this gift does.">
-  <meta property="og:image" content="https://REPLACE_ME.vercel.app/og/og.png">
-  <meta property="og:url" content="https://REPLACE_ME.vercel.app/">
+  <meta property="og:title" content="Call Home Planner">
+  <meta property="og:description" content="Pick a date, add 2 to 6 people with a time zone each, and see when everyone is in friendly hours. Top 3 call times, with day offsets. Nothing leaves your device.">
+  <meta property="og:image" content="https://gift-07-call-home-planner.vercel.app/og/og.png">
+  <meta property="og:url" content="https://gift-07-call-home-planner.vercel.app/">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="APP NAME">
-  <meta name="twitter:description" content="REPLACE: one sentence on what this gift does.">
-  <meta name="twitter:image" content="https://REPLACE_ME.vercel.app/og/og.png">
+  <meta name="twitter:title" content="Call Home Planner">
+  <meta name="twitter:description" content="Pick a date, add 2 to 6 people with a time zone each, and see when everyone is in friendly hours. Top 3 call times, with day offsets. Nothing leaves your device.">
+  <meta name="twitter:image" content="https://gift-07-call-home-planner.vercel.app/og/og.png">
 
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -33,18 +33,72 @@
   <main class="site-main" id="main" tabindex="-1">
     <div class="hero-band">
       <div class="container container--narrow">
+        <svg class="hero-art" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="3"/>
+          <ellipse cx="60" cy="60" rx="22" ry="52" fill="none" stroke="var(--accent)" stroke-width="2" opacity="0.6"/>
+          <ellipse cx="60" cy="60" rx="40" ry="52" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.35"/>
+          <line x1="8" y1="60" x2="112" y2="60" stroke="var(--accent)" stroke-width="2" opacity="0.6"/>
+          <path d="M16 38 H104 M16 82 H104" stroke="var(--accent)" stroke-width="1.5" opacity="0.35"/>
+          <g class="orbit"><circle cx="60" cy="6" r="6" fill="var(--accent)"/></g>
+        </svg>
         <p class="eyebrow" id="gift-eyebrow"></p>
-        <h1 class="fx-fade-rise" id="app-title">APP NAME</h1>
-        <p class="fx-fade-rise" style="--i: 1">REPLACE: what this gift does, in a sentence or two.</p>
+        <h1 class="fx-fade-rise" id="app-title">Call Home Planner</h1>
+        <p class="fx-fade-rise lede" style="--i: 1">Find a time to call family and friends in different time zones. Add everyone, pick a day, and see when you are all in friendly hours.</p>
       </div>
     </div>
-    <div class="container container--narrow">
-      <!-- App content goes here -->
 
-      <p class="data-as-of" id="data-as-of" hidden></p>
+    <div class="container planner">
+      <section class="card" aria-labelledby="who-title">
+        <h2 class="section-title" id="who-title">Who is on the call?</h2>
+        <p class="hint">The first person is you. Your time zone is picked from this device; change it if you like.</p>
+        <ul class="people" id="people"></ul>
+        <div class="actions">
+          <button type="button" class="btn btn--ghost" id="add-btn">Add a person</button>
+        </div>
+        <p class="hint" id="people-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="when-title">
+        <h2 class="section-title" id="when-title">When?</h2>
+        <div class="settings">
+          <div class="field"><label for="date">Date</label><input type="date" id="date" min="2020-01-01" max="2100-12-31"></div>
+          <div class="field"><label for="from">Friendly hours from</label><select id="from"></select></div>
+          <div class="field"><label for="to">to</label><select id="to"></select></div>
+          <div class="field"><label for="len">Call length</label>
+            <select id="len"><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">1.5 hours</option></select></div>
+        </div>
+        <p class="hint">Friendly hours are local for each person (default 8:00 AM to 10:00 PM). Times are worked out on the date you choose, including daylight saving.</p>
+        <p class="hint" id="date-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card results" aria-labelledby="res-title">
+        <h2 class="section-title" id="res-title">Best times to call</h2>
+        <p class="notice" id="no-overlap" hidden></p>
+        <ol class="picks" id="picks"></ol>
+        <div class="actions">
+          <button type="button" class="btn" id="copy-btn">Copy summary</button>
+        </div>
+        <p class="hint" id="copy-status" role="status" aria-live="polite"></p>
+        <textarea id="copy-fallback" class="sr-only" tabindex="-1" aria-hidden="true" readonly></textarea>
+        <p class="caveat" id="caveat"></p>
+      </section>
+
+      <section class="card" aria-labelledby="strip-title">
+        <h2 class="section-title" id="strip-title">The day, hour by hour</h2>
+        <p class="hint" id="strip-intro"></p>
+        <ul class="legend" aria-hidden="true">
+          <li><span class="sw sw-off"></span>Outside friendly hours</li>
+          <li><span class="sw sw-on"></span>Friendly for one person</li>
+          <li><span class="sw sw-all"></span>Friendly for everyone</li>
+          <li><span class="sw sw-pick"></span>Suggested start</li>
+        </ul>
+        <div id="strips" class="strips"></div>
+      </section>
+
+      <p class="hint privacy">Nothing you type is saved or sent anywhere. Time zones come from your browser's built-in Intl support, so no network is used. Name your people however you like; names stay on this page.</p>
 
       <div class="share">
-        <button type="button" class="btn" id="share-btn">Share this gift</button>
+        <button type="button" class="btn btn--ghost" id="share-btn">Share this app</button>
         <p class="data-as-of" id="share-status" role="status" aria-live="polite"></p>
         <input id="share-fallback" type="text" readonly hidden aria-label="Link to copy">
       </div>

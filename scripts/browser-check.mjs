@@ -1,0 +1,120 @@
+// Optional local browser check (not run in CI): drives headless Chrome over the DevTools protocol.
+// Usage: node --experimental-websocket scripts/browser-check.mjs [outDir]
+// Checks layout at 320/375/414/768/1100, footer/badge/hub link, people add/remove, zones, date, suggestions, copy, XSS text,
+// reduced motion and same-origin requests. Screenshots go to outDir.
+import http from "node:http";
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { extname, join, normalize } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+
+const CONFIG = JSON.parse(readFileSync("series-config.json", "utf8"));
+const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const out = process.argv[2] || join(process.env.TMPDIR || "/tmp", "chp-out");
+mkdirSync(out, { recursive: true });
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const root = process.cwd();
+const requests = [];
+const server = http.createServer((req, res) => {
+  requests.push(req.url);
+  const p = normalize(decodeURIComponent(req.url.split("?")[0])).replace(/^(\.\.[/\\])+/, "");
+  const file = join(root, p === "/" ? "index.html" : p);
+  if (!file.startsWith(root) || !existsSync(file)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" }); res.end(readFileSync(file));
+}).listen(0);
+const BASE = `http://localhost:${server.address().port}/`;
+const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=9337", "--no-first-run", "--user-data-dir=" + join(process.env.TMPDIR || "/tmp", "chp-chrome-" + Date.now()), "about:blank"], { stdio: "ignore" });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let tab;
+for (let i = 0; i < 50 && !tab; i++) { try { tab = (await (await fetch("http://localhost:9337/json")).json()).find((t) => t.type === "page"); } catch { await sleep(200); } }
+const ws = new WebSocket(tab.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0; const pending = new Map();
+const pageErrors = [];
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.method === "Runtime.exceptionThrown") pageErrors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); } };
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const ev = async (expr) => { const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails)); return r.result.result.value; };
+const open = async (url) => { await send("Page.navigate", { url: "about:blank" }); await sleep(100); await send("Page.navigate", { url }); await sleep(700); };
+const size = (w, h = 800, mobile = w < 600) => send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile });
+const shot = async (name, full = false) => { await ev("window.scrollTo(0,0)"); await sleep(150); const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: full }); writeFileSync(join(out, name + ".png"), Buffer.from(r.result.data, "base64")); };
+await send("Page.enable"); await send("Runtime.enable");
+let fails = 0;
+const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
+
+const NOHSCROLL = `document.documentElement.scrollWidth <= window.innerWidth`;
+const SMALLTAPS = `[...document.querySelectorAll("button:not([hidden]), summary, input:not([type=radio]):not([hidden]), textarea:not(.sr-only), .tap-row")].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5 && e.getBoundingClientRect().height > 0).map(e => e.id || e.className || e.tagName)`;
+const setv = (id, v) => ev(`(() => { const e = document.getElementById(${JSON.stringify(id)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+
+await open(BASE); await sleep(300); if (pageErrors.length) { console.log(pageErrors); process.exit(1); }
+// Fix the browser zone so results are reproducible.
+await send("Emulation.setTimezoneOverride", { timezoneId: "America/New_York" });
+for (const w of [320, 375, 414, 768, 1100]) {
+  await size(w, 900); await open(BASE);
+  check(await ev(NOHSCROLL), `${w}px: no horizontal scroll`);
+  const small = await ev(SMALLTAPS); check(small.length === 0, `${w}px: tap targets >= 44px ${JSON.stringify(small)}`);
+  await ev(`document.getElementById("add-btn").click(); document.getElementById("add-btn").click(); document.getElementById("add-btn").click(); document.getElementById("add-btn").click()`);
+  await setv("name-3", "A very long name that keeps going and going");
+  check(await ev(NOHSCROLL), `${w}px: no horizontal scroll with 6 people and a long name`);
+  const fs = await ev(`Math.min(...[...document.querySelectorAll("input:not(.sr-only), select, textarea:not(.sr-only)")].filter(e => e.offsetParent).map(t => parseFloat(getComputedStyle(t).fontSize)))`);
+  check(fs >= 16, `${w}px: input font >= 16px (${fs})`);
+  await shot(`w${w}`, true);
+}
+await size(375, 800); await open(BASE);
+check(await ev(`document.querySelector(".site-footer").textContent.includes(${JSON.stringify(CONFIG.disclaimer)})`), "footer shows the disclaimer constant");
+check(await ev(`!!document.querySelector(".site-footer a[href*='opensource.org']") && document.querySelector(".badge").textContent === "Gift 7" && [...document.querySelectorAll(".site-footer a")].some(a => a.textContent === "All the gifts" && a.href === ${JSON.stringify(CONFIG.hubUrl)})`), "footer: MIT link, Gift 7 badge (no total), hub link");
+check(await ev(`document.title.includes("Call Home Planner") && document.querySelectorAll("#people .person").length === 2`), "title and two people");
+check(await ev(`document.getElementById("zone-1").value === "America/New_York" && document.getElementById("name-1").labels[0].textContent.length > 0`), "me preselected to the browser zone; inputs labelled");
+check(await ev(`[...document.querySelectorAll("input, select")].filter(e => !e.hidden && e.offsetParent).every(e => e.labels && e.labels.length || e.getAttribute("aria-label"))`), "every visible input has a label");
+check(await ev(`document.getElementById("caveat").textContent === "Check near daylight-saving changes and confirm with everyone."`), "caveat visible");
+// default date: next Dec 25 or today
+const today = await ev(`new Date().toISOString().slice(0,10)`);
+const dv = await ev(`document.getElementById("date").value`);
+check(/^\d{4}-12-25$/.test(dv) || dv === today, "default date is Dec 25 or today: " + dv);
+// Worked example in the UI: New York + Kolkata on Dec 25 2026
+await setv("date", "2026-12-25"); await setv("zone-2", "Asia/Kolkata");
+await ev(`(() => { const s = document.getElementById("zone-2"); s.value = "Asia/Kolkata"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+let picks = await ev(`[...document.querySelectorAll(".pick-card")].map(c => c.textContent)`);
+check(picks.length === 3 && picks[0].includes("8:00 AM") && picks[0].includes("6:30 PM"), "NY + Kolkata: 3 options, first is 8:00 AM / 6:30 PM: " + JSON.stringify(picks[0]));
+check(await ev(`document.querySelectorAll(".strip .cell.pick").length > 0 && document.querySelectorAll(".row").length === 3`), "strips drawn (3 rows) with suggested starts outlined");
+// No overlap
+await ev(`(() => { const s = document.getElementById("zone-2"); s.value = "Australia/Sydney"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+await ev(`(() => { const s = document.getElementById("zone-1"); s.value = "Europe/London"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+await setv("from", "9"); await setv("to", "17");
+check(await ev(`!document.getElementById("no-overlap").hidden && document.getElementById("no-overlap").textContent.startsWith("No time works for everyone") && document.querySelectorAll(".pick-card").length === 0`), "no overlap: says so plainly");
+await setv("from", "8"); await setv("to", "22");
+// DST change date: 23-hour day
+await ev(`(() => { const s = document.getElementById("zone-1"); s.value = "America/New_York"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+await setv("date", "2026-03-08");
+check(await ev(`document.getElementById("date-status").textContent.includes("23 hours") && document.getElementById("date-status").textContent.includes("daylight-saving") && document.querySelector(".strip").children.length === 46`), "DST date: 46 slots and heads-up shown");
+await setv("date", "2026-12-25");
+// add/remove
+await ev(`document.getElementById("add-btn").click()`);
+check(await ev(`document.querySelectorAll("#people .person").length === 3 && document.activeElement.id.startsWith("name-")`), "add person focuses the new name");
+await ev(`document.querySelector(".rm").click()`);
+check(await ev(`document.querySelectorAll("#people .person").length === 2 && document.activeElement.id === "add-btn"`), "remove returns focus to Add");
+await ev(`for (let i = 0; i < 6; i++) document.getElementById("add-btn").click()`);
+check(await ev(`document.querySelectorAll("#people .person").length === 6 && document.getElementById("add-btn").disabled`), "capped at 6 people");
+// XSS
+await setv("name-2", `<img src=x onerror="window.__x=1">`);
+check(await ev(`!window.__x && !document.querySelector("#picks img, #strips img") && document.getElementById("strips").textContent.includes("<img src=x")`), "names shown as text, not run");
+// copy
+await open(BASE); await setv("date", "2026-12-25");
+await send("Emulation.setFocusEmulationEnabled", { enabled: true });
+await send("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"], origin: new URL(BASE).origin });
+await ev(`document.getElementById("copy-btn").focus(); document.getElementById("copy-btn").click()`); await sleep(300);
+check(await ev(`document.getElementById("copy-status").textContent.startsWith("Copied")`), "copy: status says Copied");
+const clip = await ev(`navigator.clipboard.readText().catch(() => "NOREAD")`);
+check(clip === "NOREAD" || (clip.startsWith("Call plan for Fri, Dec 25, 2026") && clip.includes("Check near daylight-saving")), "copy: clipboard holds the summary (" + (clip === "NOREAD" ? "read blocked" : "read back") + ")");
+// keyboard focus visible
+await ev(`document.getElementById("date").focus()`);
+check(await ev(`parseFloat(getComputedStyle(document.activeElement).outlineWidth) > 0`), "focus is visible on a field");
+// tab order reaches add button before results
+check(await ev(`(() => { const order = [...document.querySelectorAll("a[href], button:not(:disabled), input:not([hidden]):not([tabindex='-1']), select")].map(e => e.id); return order.indexOf("name-1") < order.indexOf("add-btn") && order.indexOf("add-btn") < order.indexOf("date") && order.indexOf("date") < order.indexOf("copy-btn"); })()`), "tab order follows the page order");
+// reduced motion
+await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }); await open(BASE);
+check(await ev(`getComputedStyle(document.querySelector(".hero-art .orbit")).animationName === "none"`), "reduced motion: hero art does not animate");
+await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+await size(1100, 900); await open(BASE); await setv("date", "2026-12-25"); await shot("desktop");
+check(pageErrors.length === 0, "no page errors " + JSON.stringify(pageErrors));
+check(requests.every((u) => u.startsWith("/")), "only same-origin requests: " + requests.length);
+console.log(fails ? `${fails} FAILED` : "all browser checks passed");
+chrome.kill(); server.close(); process.exit(fails ? 1 : 0);
