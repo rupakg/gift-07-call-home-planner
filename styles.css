@@ -36,6 +36,7 @@
 
 .notice { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border-left: 4px solid var(--accent); background: var(--accent-soft); max-width: none; font-weight: 600; }
 .caveat { margin: var(--space-3) 0 0; font-size: var(--text-sm); font-weight: 600; max-width: none; }
+.pick-set { border: 0; margin: 0; padding: 0; min-width: 0; }
 .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 @media (min-width: 48rem) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .pick-card { position: relative; min-width: 0; }
