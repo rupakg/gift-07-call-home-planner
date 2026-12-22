@@ -38,10 +38,16 @@
 .caveat { margin: var(--space-3) 0 0; font-size: var(--text-sm); font-weight: 600; max-width: none; }
 .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 @media (min-width: 48rem) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.pick-card { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); min-width: 0; }
-.pick-title { margin: 0 0 var(--space-2); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; color: var(--accent); }
-.pick-people { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.pick-people li { overflow-wrap: anywhere; }
+.pick-card { position: relative; min-width: 0; }
+.pick-label { display: block; height: 100%; box-sizing: border-box; padding: var(--space-4); border: 2px solid var(--border); border-radius: var(--radius-md); background: var(--bg); cursor: pointer; }
+.pick-label:hover { border-color: var(--go); }
+.pick-radio:checked + .pick-label { border-color: var(--go); background: color-mix(in srgb, var(--go) 7%, var(--bg)); }
+.pick-radio:focus-visible + .pick-label { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pick-chosen { display: none; color: var(--go); }
+.pick-radio:checked + .pick-label .pick-chosen { display: inline; }
+.pick-title { display: block; margin: 0 0 var(--space-2); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; color: var(--accent); }
+.pick-people { display: grid; gap: var(--space-2); }
+.pick-person { display: block; overflow-wrap: anywhere; }
 .where { color: var(--muted); font-size: var(--text-sm); }
 .dayoff { color: var(--accent); font-weight: 700; font-size: var(--text-xs); }
 .picks:empty { display: none; }
@@ -62,6 +68,7 @@
 .pick-tag.hot { color: var(--text); background: var(--bg); box-shadow: 0 0 0 2px var(--text); z-index: 2; }
 .cell.pick { cursor: default; }
 .pick-stem { position: absolute; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
+.sw-sel { background: var(--accent); outline: 3px solid var(--go); outline-offset: 1px; }
 .sw-off { background: var(--surface-2); }
 .sw-on { background: color-mix(in srgb, var(--accent) 38%, var(--surface)); }
 .sw-all { background: var(--accent); }
@@ -69,3 +76,9 @@
 .ticks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-top: var(--space-1); font-size: var(--text-xs); color: var(--muted); line-height: 1.25; min-height: 2.2em; }
 .tick { white-space: nowrap; overflow: visible; border-left: 1px solid var(--border); padding-left: 3px; }
 .privacy { margin-top: var(--space-2); }
+/* Chosen option: green rectangle on every timeline, matching tag and stem. */
+.cell.pick.sel { outline: 3px solid var(--go); outline-offset: 1px; z-index: 2; }
+.pick-tag.sel { background: var(--go); color: #fff; }
+.pick-tag.sel.hot { background: var(--bg); color: var(--go); box-shadow: 0 0 0 2px var(--go); }
+.pick-stem.sel { background: var(--go); }
+:root { --go: #1E7A3C; } /* chosen-option green, 5.3:1 on white */

@@ -14,6 +14,7 @@ Try it: [Call Home Planner](https://gift-07-call-home-planner.vercel.app/)
 2. Press **Add a person** for each other person (up to 6) and pick their city or time zone. Half-hour zones such as India and Nepal are included.
 3. Choose the **date** (it starts on Dec 25, or today outside December) and the **friendly hours** (default 8:00 AM to 10:00 PM, local for each person) and the call length.
 4. Read **Best times to call**: up to three options, each with every person's local time and a day offset such as "+1 day".
+   Click the option you want (or use the arrow keys): it is marked Chosen and shown as a green rectangle on every timeline. Hover a band to highlight its time label.
 5. Press **Copy summary** and paste it into a message. Check the day-by-day strips if you want to see the whole picture.
 6. Check near daylight-saving changes and confirm with everyone.
 

@@ -95,6 +95,26 @@ for (const w of [320, 375, 768, 1100]) {
   check(await ev(NOHSCROLL), `${w}px: no horizontal scroll with time tags`);
   if (w === 375 || w === 1100) { await ev(`document.getElementById("strips").scrollIntoView()`); await sleep(150); const r = await send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(out, `tags-${w}.png`), Buffer.from(r.result.data, "base64")); }
 }
+// Choosing an option: Option 1 starts chosen; picking Option 2 turns its band, tag and stem green in every timeline.
+await size(1100, 900);
+const SEL = `(() => ({ cells: [...document.querySelectorAll("#strips .cell.pick.sel")].length, rows: [...document.querySelectorAll("#strips .row")].map((r) => [...r.querySelectorAll(".pick-tag.sel")].map((g) => g.textContent).join()), checked: document.querySelector(".pick-radio:checked").value, chosen: [...document.querySelectorAll(".pick-radio:checked + .pick-label .pick-chosen")].length }))()`;
+let sel = await ev(SEL);
+check(sel.checked === "0" && sel.cells === 3 && sel.rows.join("|") === "8:00 AM|8:00 AM|6:30 PM", "Option 1 is chosen by default, green in all 3 timelines: " + JSON.stringify(sel));
+await ev(`document.querySelector('label[for="pick-1"]').click()`); await sleep(150);
+sel = await ev(SEL);
+check(sel.checked === "1" && sel.cells === 3 && sel.rows.join("|") === "9:00 AM|9:00 AM|7:30 PM" && sel.chosen === 1, "clicking Option 2 moves the green rectangles and tags: " + JSON.stringify(sel));
+check(await ev(`getComputedStyle(document.querySelector("#strips .cell.pick.sel")).outlineColor === "rgb(30, 122, 60)" && getComputedStyle(document.querySelector("#strips .cell.pick:not(.sel)")).outlineColor !== "rgb(30, 122, 60)"`), "chosen band outline is green, the others are not");
+// Keyboard: arrow key on the radio group moves the choice.
+await ev(`document.getElementById("pick-1").focus()`);
+await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 }); await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 }); await sleep(150);
+sel = await ev(SEL);
+check(sel.checked === "2" && sel.rows.join("|") === "10:00 AM|10:00 AM|8:30 PM", "ArrowRight chooses Option 3: " + JSON.stringify(sel));
+// The choice survives a re-render that keeps the same suggestions (change the call length back and forth is not needed; nudge a name).
+await setv("name-2", "Gran"); await sleep(150);
+check((await ev(SEL)).checked === "2", "choice survives editing a name");
+await setv("name-2", "Home"); await sleep(100);
+await ev(`document.getElementById("pick-0").click()`); await sleep(100);
+{ const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }); writeFileSync(join(out, "chosen-1100.png"), Buffer.from(r.result.data, "base64")); }
 // Hover: pointing at a band highlights exactly its own time tag, and leaving clears it.
 await size(1100, 900);
 await ev(`document.getElementById("strips").scrollIntoView()`); await sleep(150);
